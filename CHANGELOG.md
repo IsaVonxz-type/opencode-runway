@@ -2,6 +2,13 @@
 
 Notable changes to `opencode-runway` are recorded here.
 
+# [1.2.0](https://github.com/IsaVonxz-type/opencode-runway/compare/v1.1.1...v1.2.0) (2026-11-28)
+
+
+### Features
+
+* show the quota alone in the button and keep stale readings visible ([0d5b159](https://github.com/IsaVonxz-type/opencode-runway/commit/0d5b1591842f0f420dc6d5838596217d769cfbb3))
+
 ## [1.1.1](https://github.com/IsaVonxz-type/opencode-runway/compare/v1.1.0...v1.1.1) (2026-11-28)
 
 
