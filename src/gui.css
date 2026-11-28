@@ -130,6 +130,18 @@
   overflow: hidden;
 }
 
+.runway-track {
+  position: relative;
+}
+
+.runway-track > i {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 2px;
+  background: var(--text-base, CanvasText);
+  opacity: 0.7;
+}
+
 .runway-track > span {
   display: block;
   height: 100%;

@@ -1,9 +1,9 @@
-import { Plugin, Slot, Store, Style } from "@opencode/plugin/gui"
+import { Plugin, SettingsPage, Slot, Store, Style } from "@opencode/plugin/gui"
 import type { MountedSession, SessionScreen } from "@opencode/plugin/gui"
 import { Schema } from "effect"
 import { batch, createEffect, createMemo, createSignal, createUniqueId, For, onCleanup, Show } from "solid-js"
 import { UsageRpc } from "./rpc.ts"
-import { parseSnapshot, record, staleMs, subscriptionForModel } from "./windows.ts"
+import { evaluateAlert, paceOf, parseSnapshot, providers, record, staleMs, subscriptionForModel } from "./windows.ts"
 import type { Provider, Usage } from "./windows.ts"
 import styles from "./gui.css?raw"
 
@@ -34,6 +34,8 @@ function tone(percent: number) {
 export default Plugin.define({
   stores: {
     display: Store.global(Schema.Struct({ remaining: Schema.Boolean }), { remaining: false }),
+    alerts: Store.global(Schema.Struct({ enabled: Schema.Boolean }), { enabled: true }),
+    alertState: Store.global(Schema.Struct({ windows: Schema.Record(Schema.String, Schema.String) }), { windows: {} }),
   },
   i18n: {
     en: {
@@ -52,6 +54,16 @@ export default Plugin.define({
       remaining: "remaining",
       displayRemaining: "Show remaining",
       unsupported: "No subscription quota for this model.",
+      settingsDescription: "How subscription quota is shown and when Runway warns you.",
+      displaySection: "Display",
+      alertsSection: "Alerts",
+      displayRemainingHint: "Show the percentage left instead of the percentage used.",
+      alertsLabel: "Usage alerts",
+      alertsHint: "Warn when a window passes 80 % or 95 %, and when a used window resets.",
+      level: "{name} {window} at {level} %",
+      levelBody: "Resets in {time}.",
+      resetTitle: "{name} {window} reset",
+      resetBody: "Your quota is available again.",
     },
     es: {
       title: "Runway",
@@ -69,6 +81,16 @@ export default Plugin.define({
       remaining: "restante",
       displayRemaining: "Ver restante",
       unsupported: "Este modelo no tiene una cuota de suscripción disponible.",
+      settingsDescription: "Cómo se muestra la cuota de suscripción y cuándo te avisa Runway.",
+      displaySection: "Visualización",
+      alertsSection: "Avisos",
+      displayRemainingHint: "Muestra el porcentaje que queda en lugar del usado.",
+      alertsLabel: "Avisos de uso",
+      alertsHint: "Avisa al pasar del 80 % o del 95 %, y cuando se reinicia una ventana que habías gastado.",
+      level: "{name}: {window} al {level} %",
+      levelBody: "Se reinicia en {time}.",
+      resetTitle: "{name}: {window} reiniciada",
+      resetBody: "Tu cuota vuelve a estar disponible.",
     },
   },
   setup(ctx) {
@@ -204,6 +226,47 @@ export default Plugin.define({
       })
     })
 
+    const fill = (text: string, values: Record<string, string>) =>
+      text.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "")
+
+    createEffect(() => {
+      if (!ctx.stores.alerts.value.enabled || status() !== "ready") return
+      const timestamp = now()
+      const known = ctx.stores.alertState.value.windows
+      const windows = { ...known }
+      let changed = false
+      for (const provider of providers) {
+        for (const entry of providerUsage(provider)) {
+          if (entry.staleAt || entry.resetAt === null) continue
+          const key = `${provider}:${entry.period}`
+          const result = evaluateAlert(windows[key], { used: entry.used, resetAt: entry.resetAt })
+          if (result.next !== windows[key]) {
+            windows[key] = result.next
+            changed = true
+          }
+          const alert = result.alert
+          if (!alert) continue
+          const level = alert.kind === "level"
+          const values = {
+            name: names[provider],
+            window: ctx.t(entry.period === "5h" ? "short" : "weekly"),
+            level: alert.kind === "level" ? String(alert.level) : "",
+            time: duration(entry.resetAt - timestamp),
+          }
+          const title = fill(ctx.t(level ? "level" : "resetTitle"), values)
+          const message = fill(ctx.t(level ? "levelBody" : "resetBody"), values)
+          ctx.toast.show({ title, description: message, duration: 10_000 })
+          void ctx.attention.notify({
+            title,
+            message,
+            variant: alert.kind === "level" && alert.level === 95 ? "error" : "default",
+            id: `runway:${key}:${entry.resetAt}:${alert.kind === "level" ? alert.level : "reset"}`,
+          })
+        }
+      }
+      if (changed) ctx.stores.alertState.set({ windows })
+    })
+
     const summary = (input: { session: MountedSession; screen: SessionScreen }) => {
       const age = elapsed(input.session)
       const provider = selectedSubscription(input)
@@ -243,7 +306,11 @@ export default Plugin.define({
                             </div>
                             <div class="runway-track" aria-hidden="true">
                               <span style={{ width: `${Math.min(displayedUsage(entry().used), 100)}%` }} />
+                              <Show when={paceOf(entry(), now())}>
+                                {(pace) => <i style={{ "inset-inline-start": `${Math.min(displayedUsage(pace().expected), 100)}%` }} />}
+                              </Show>
                             </div>
+
                             <p class="runway-muted">
                               <Show when={entry().resetAt} fallback={ctx.t("noReset")}>
                                 {(resetAt) => (
@@ -261,12 +328,6 @@ export default Plugin.define({
                       </Show>
                     )}
                   </For>
-                  <label class="runway-preference">
-                    <input type="checkbox" checked={remaining()} onChange={(event) =>
-                      ctx.stores.display.set({ remaining: event.currentTarget.checked })
-                    } />
-                    {ctx.t("displayRemaining")}
-                  </label>
                 </Show>
               </section>
             )
@@ -275,6 +336,39 @@ export default Plugin.define({
       </div>
     )
 
+    ctx.add(SettingsPage, {
+      id: "runway",
+      title: ctx.t("title"),
+      icon: "settings-gear",
+      entries: [
+        { id: "runway-remaining", title: ctx.t("displayRemaining"), description: ctx.t("displayRemainingHint") },
+        { id: "runway-alerts", title: ctx.t("alertsLabel"), description: ctx.t("alertsHint") },
+      ],
+      render: () => (
+        <ctx.ui.SettingsLayout title={ctx.t("title")} description={ctx.t("settingsDescription")}>
+          <ctx.ui.SettingsSection title={ctx.t("displaySection")}>
+            <ctx.ui.SettingsRow id="runway-remaining" title={ctx.t("displayRemaining")} description={ctx.t("displayRemainingHint")}>
+              <ctx.ui.Switch
+                checked={remaining()}
+                label={ctx.t("displayRemaining")}
+                hideLabel
+                onChange={(checked) => ctx.stores.display.set({ remaining: checked })}
+              />
+            </ctx.ui.SettingsRow>
+          </ctx.ui.SettingsSection>
+          <ctx.ui.SettingsSection title={ctx.t("alertsSection")}>
+            <ctx.ui.SettingsRow id="runway-alerts" title={ctx.t("alertsLabel")} description={ctx.t("alertsHint")}>
+              <ctx.ui.Switch
+                checked={ctx.stores.alerts.value.enabled}
+                label={ctx.t("alertsLabel")}
+                hideLabel
+                onChange={(checked) => ctx.stores.alerts.set({ enabled: checked })}
+              />
+            </ctx.ui.SettingsRow>
+          </ctx.ui.SettingsSection>
+        </ctx.ui.SettingsLayout>
+      ),
+    })
     ctx.add(Style, styles)
     ctx.add(Slot, {
       at: "session.header",

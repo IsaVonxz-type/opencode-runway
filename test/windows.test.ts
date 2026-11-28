@@ -6,9 +6,49 @@ import {
   codexFrame,
   codexHeaders,
   mergeSnapshots,
+  evaluateAlert,
+  paceOf,
   parseSnapshot,
   subscriptionForModel,
 } from "../src/windows.ts"
+
+test("alerts fire once per threshold and once when a used window resets", () => {
+  const reset = 1_000_000_000_000
+  let state: string | undefined
+  const step = (used: number, resetAt = reset) => {
+    const result = evaluateAlert(state, { used, resetAt })
+    state = result.next
+    return result.alert
+  }
+  assert.equal(step(40), undefined)
+  assert.deepEqual(step(82), { kind: "level", level: 80 })
+  assert.equal(step(85), undefined)
+  assert.deepEqual(step(96), { kind: "level", level: 95 })
+  assert.equal(step(97), undefined)
+  assert.equal(step(50, reset - 3_600_000), undefined)
+  assert.equal(step(97, reset + 30_000), undefined)
+  assert.deepEqual(step(2, reset + 5 * 3_600_000), { kind: "reset" })
+  assert.equal(step(3, reset + 5 * 3_600_000), undefined)
+  assert.equal(step(10, reset + 10 * 3_600_000), undefined)
+  assert.deepEqual(step(90, reset + 15 * 3_600_000), { kind: "level", level: 80 })
+})
+
+test("pace compares usage with an even spend and projects when the window runs out", () => {
+  const hour = 3_600_000
+  const now = 1_000_000_000_000
+  const half = paceOf({ period: "5h", used: 80, resetAt: now + 2.5 * hour }, now)
+  assert.equal(half?.expected, 50)
+  assert.equal(Math.round((half?.exhaustsInMs ?? 0) / 60_000), 38)
+
+  const slow = paceOf({ period: "5h", used: 20, resetAt: now + 2.5 * hour }, now)
+  assert.equal(slow?.expected, 50)
+  assert.equal(slow?.exhaustsInMs, undefined)
+
+  assert.equal(paceOf({ period: "7d", used: 10, resetAt: null }, now), undefined)
+  assert.equal(paceOf({ period: "7d", used: 10, resetAt: now - 1 }, now), undefined)
+  const early = paceOf({ period: "5h", used: 40, resetAt: now + 4.95 * hour }, now)
+  assert.equal(early?.exhaustsInMs, undefined)
+})
 
 test("Claude Agent steps report both windows from unifiedWindows", () => {
   const native = {

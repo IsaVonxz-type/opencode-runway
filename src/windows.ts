@@ -29,6 +29,54 @@ export function mergeSnapshots(previous: Snapshot | null, next: Snapshot | null)
   return { observedAt: Math.max(previous.observedAt, next.observedAt), windows: [...windows.values()] }
 }
 
+const periodMs = { "5h": 5 * 3_600_000, "7d": 7 * 86_400_000 } as const
+const minElapsedShare = 0.03
+
+export type Pace = { expected: number; exhaustsInMs?: number }
+
+export function paceOf(entry: Pick<Window, "period" | "used" | "resetAt">, now: number): Pace | undefined {
+  if (entry.resetAt === null || entry.resetAt <= now) return undefined
+  const length = periodMs[entry.period]
+  const elapsed = now - (entry.resetAt - length)
+  if (elapsed <= 0 || elapsed > length) return undefined
+  const expected = Math.round((elapsed / length) * 1000) / 10
+  if (elapsed < length * minElapsedShare || entry.used <= 0 || entry.used >= 100) return { expected }
+  const exhaustsInMs = ((100 - entry.used) / entry.used) * elapsed
+  return exhaustsInMs < entry.resetAt - now ? { expected, exhaustsInMs } : { expected }
+}
+
+export type Alert = { kind: "level"; level: 80 | 95 } | { kind: "reset" }
+
+const sameWindowMs = 10 * 60_000
+
+function levelOf(used: number): 0 | 80 | 95 {
+  if (used >= 95) return 95
+  return used >= 80 ? 80 : 0
+}
+
+export function evaluateAlert(
+  previous: string | undefined,
+  entry: { used: number; resetAt: number },
+): { next: string; alert?: Alert | undefined } {
+  const level = levelOf(entry.used)
+  const [seenReset, seenLevel] = (previous ?? "").split("|").map(Number)
+  const known = Number.isFinite(seenReset) && Number.isFinite(seenLevel)
+  if (known && Math.abs(seenReset - entry.resetAt) < sameWindowMs) {
+    const highest = Math.max(level, seenLevel) as 0 | 80 | 95
+    return {
+      next: `${entry.resetAt}|${highest}`,
+      alert: level > seenLevel ? { kind: "level", level: level as 80 | 95 } : undefined,
+    }
+  }
+  if (known && entry.resetAt < seenReset) return { next: previous! }
+  const alert: Alert | undefined = level > 0
+    ? { kind: "level", level: level as 80 | 95 }
+    : known && seenLevel > 0
+      ? { kind: "reset" }
+      : undefined
+  return { next: `${entry.resetAt}|${level}`, alert }
+}
+
 export function subscriptionForModel(
   providerID: string | undefined,
   anthropicOAuth: boolean,
