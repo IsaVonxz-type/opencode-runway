@@ -22,6 +22,10 @@
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
+.runway-trigger[data-stale] > span {
+  opacity: 0.55;
+}
+
 .runway-trigger[data-tone="warning"] > :first-child {
   color: var(--v2-state-fg-warning, currentColor);
 }

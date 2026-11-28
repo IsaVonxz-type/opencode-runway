@@ -54,6 +54,7 @@ export default Plugin.define({
       remaining: "remaining",
       displayRemaining: "Show remaining",
       unsupported: "No subscription quota for this model.",
+      outdated: "Outdated reading",
       settingsDescription: "How subscription quota is shown and when Runway warns you.",
       displaySection: "Display",
       alertsSection: "Alerts",
@@ -81,6 +82,7 @@ export default Plugin.define({
       remaining: "restante",
       displayRemaining: "Ver restante",
       unsupported: "Este modelo no tiene una cuota de suscripción disponible.",
+      outdated: "Lectura antigua",
       settingsDescription: "Cómo se muestra la cuota de suscripción y cuándo te avisa Runway.",
       displaySection: "Visualización",
       alertsSection: "Avisos",
@@ -100,11 +102,6 @@ export default Plugin.define({
     const [status, setStatus] = createSignal<"loading" | "ready" | "offline">("loading")
     const time = createMemo(() => new Intl.DateTimeFormat(ctx.locale.locale(), { dateStyle: "medium", timeStyle: "short" }))
     const percent = createMemo(() => new Intl.NumberFormat(ctx.locale.locale(), { style: "percent", maximumFractionDigits: 1 }))
-
-    const elapsed = (session: MountedSession) => {
-      const created = session.server.data.session.get(session.id)?.time.created
-      return created === undefined ? undefined : duration(now() - created)
-    }
 
     const remaining = () => ctx.stores.display.value.remaining
     const displayedUsage = (used: number) => remaining() ? Math.max(0, 100 - used) : used
@@ -268,12 +265,17 @@ export default Plugin.define({
     })
 
     const summary = (input: { session: MountedSession; screen: SessionScreen }) => {
-      const age = elapsed(input.session)
       const provider = selectedSubscription(input)
-      const fresh = provider ? providerUsage(provider).filter((entry) => !entry.staleAt) : []
-      const entry = fresh.find((entry) => entry.period === "7d") ?? fresh[0]
+      const all = provider ? providerUsage(provider) : []
+      const fresh = all.filter((entry) => !entry.staleAt)
+      const pool = fresh.length ? fresh : all
+      const entry = pool.find((entry) => entry.period === "7d") ?? pool[0]
       const usageLabel = provider && entry ? `${shortNames[provider]} ${displayPercent(entry.used)}` : undefined
-      return { age, usageLabel, tone: tone(Math.max(0, ...fresh.map((entry) => entry.used))) }
+      return {
+        usageLabel,
+        stale: !!entry && fresh.length === 0,
+        tone: tone(Math.max(0, ...fresh.map((entry) => entry.used))),
+      }
     }
 
     const panel = (input: { session: MountedSession; screen: SessionScreen }, close: () => void) => (
@@ -388,14 +390,16 @@ export default Plugin.define({
               type="button"
               class="runway-trigger"
               popovertarget={id}
-              aria-label={[ctx.t("title"), view().age, view().usageLabel, view().usageLabel && percentageLabel()].filter(Boolean).join(" · ")}
+              aria-label={[ctx.t("title"), view().usageLabel, view().usageLabel && percentageLabel(), view().stale && ctx.t("outdated")].filter(Boolean).join(" · ")}
+              title={view().stale ? ctx.t("outdated") : undefined}
               aria-expanded={open()}
               aria-haspopup="dialog"
               data-tone={view().tone}
+              data-stale={view().stale ? "" : undefined}
             >
               <ctx.ui.Icon name={ctx.icons.gauge} size="small" />
-              <Show when={!input.compact}>
-                <span>{[view().age, view().usageLabel].filter(Boolean).join(" · ")}</span>
+              <Show when={!input.compact && view().usageLabel}>
+                <span>{view().usageLabel}{view().stale ? " ·" : ""}</span>
               </Show>
             </button>
             <div
