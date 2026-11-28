@@ -94,8 +94,7 @@
 }
 
 .runway-trigger:focus-visible,
-.runway button:focus-visible,
-.runway input:focus-visible {
+.runway button:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
@@ -103,15 +102,6 @@
 .runway button:disabled {
   opacity: 0.55;
   cursor: default;
-}
-
-.runway-preference {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  font-size: 0.75rem;
-  cursor: pointer;
 }
 
 .runway .runway-empty {
