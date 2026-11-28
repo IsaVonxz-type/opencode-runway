@@ -1,0 +1,12 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "75a66f85fa17aedf9e736a42e4ee7e424fdb0bdd",
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "package-name": "opencode-runway",
+      "changelog-path": "CHANGELOG.md",
+      "include-v-in-tag": true
+    }
+  }
+}
