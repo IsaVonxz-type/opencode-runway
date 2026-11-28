@@ -13,7 +13,7 @@ import type { Provider, Snapshot, Window } from "./windows.ts"
 const snapshots: Record<Provider, Snapshot | null> = { claude: null, chatgpt: null }
 
 export default Plugin.define({
-  id: "opencode-pulso",
+  id: "opencode-runway",
   async setup(ctx) {
     const registration = await ctx.rpc.register(UsageRpc, {
       snapshot: async () => {
@@ -83,7 +83,7 @@ export default Plugin.define({
         observe("claude", claudeAgentRateLimit(event.data.native), event.created)
       }
     })().catch((error: unknown) => {
-      if (!controller.signal.aborted) console.warn("opencode-pulso: could not observe session events", error)
+      if (!controller.signal.aborted) console.warn("opencode-runway: could not observe session events", error)
     })
     return () => controller.abort()
   },

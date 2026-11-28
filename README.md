@@ -1,6 +1,6 @@
-# opencode-pulso
+# opencode-runway
 
-`opencode-pulso` adds a button to the session header of OpenCode Desktop. It shows how long the session has been open and how much of your subscription quota is left for the model you are using.
+`opencode-runway` adds a button to the session header of OpenCode Desktop. It shows how long the session has been open and how much of your subscription quota is left for the model you are using.
 
 The quota follows the model selected in the composer. With a ChatGPT model it shows your ChatGPT plan, and with a Claude model it shows your Claude plan. For a model that does not run on a subscription (an API key, for example), only the session age is shown.
 
@@ -19,22 +19,22 @@ The quota follows the model selected in the composer. With a ChatGPT model it sh
 ## Install
 
 ```sh
-opencode plugin add opencode-pulso
+opencode plugin add opencode-runway
 ```
 
 Or add it to your global `opencode.json` or `opencode.jsonc`. OpenCode Desktop reads plugins from this file, not from `cli.json`.
 
 ```jsonc
 {
-  "plugins": ["opencode-pulso"]
+  "plugins": ["opencode-runway"]
 }
 ```
 
 To update or remove it:
 
 ```sh
-opencode plugin update opencode-pulso
-opencode plugin remove opencode-pulso
+opencode plugin update opencode-runway
+opencode plugin remove opencode-runway
 ```
 
 ## Where the numbers come from

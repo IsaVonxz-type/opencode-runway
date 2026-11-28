@@ -37,7 +37,7 @@ export default Plugin.define({
   },
   i18n: {
     en: {
-      title: "AI Pulse",
+      title: "Runway",
       resetsIn: "Resets in",
       noReset: "Reset time unavailable",
       claudeMissing: "Usage appears after the next reply from a Claude model.",
@@ -54,7 +54,7 @@ export default Plugin.define({
       unsupported: "No subscription quota for this model.",
     },
     es: {
-      title: "Pulso IA",
+      title: "Runway",
       resetsIn: "Reinicio en",
       noReset: "Reinicio no disponible",
       claudeMissing: "La cuota aparece tras la próxima respuesta de un modelo de Claude.",
@@ -214,37 +214,37 @@ export default Plugin.define({
     }
 
     const panel = (input: { session: MountedSession; screen: SessionScreen }, close: () => void) => (
-      <div class="ai-pulse">
+      <div class="runway">
         <Show
           when={selectedSubscription(input)}
           keyed
-          fallback={<p class="ai-pulse-muted ai-pulse-empty" role="status">{unsupported(input)}</p>}
+          fallback={<p class="runway-muted runway-empty" role="status">{unsupported(input)}</p>}
         >
           {(provider) => {
             const windows = createMemo(() => providerUsage(provider))
             return (
-              <section class="ai-pulse-provider" aria-label={names[provider]}>
-                <div class="ai-pulse-line">
+              <section class="runway-provider" aria-label={names[provider]}>
+                <div class="runway-line">
                   <h3>{names[provider]}</h3>
                   <button type="button" onClick={() => {
                     ctx.system.openExternal(dashboards[provider])
                     close()
                   }}>{ctx.t("dashboard")}</button>
                 </div>
-                <Show when={windows().length > 0} fallback={<p class="ai-pulse-muted" role="status">{missing(provider)}</p>}>
+                <Show when={windows().length > 0} fallback={<p class="runway-muted" role="status">{missing(provider)}</p>}>
                   <For each={["5h", "7d"] as const}>
                     {(period) => (
                       <Show when={windows().find((entry) => entry.period === period)}>
                         {(entry) => (
-                          <div class="ai-pulse-window" data-tone={entry().staleAt ? undefined : tone(entry().used)}>
-                            <div class="ai-pulse-line">
+                          <div class="runway-window" data-tone={entry().staleAt ? undefined : tone(entry().used)}>
+                            <div class="runway-line">
                               <span>{ctx.t(period === "5h" ? "short" : "weekly")}</span>
                               <strong>{displayPercent(entry().used)} {percentageLabel()}</strong>
                             </div>
-                            <div class="ai-pulse-track" aria-hidden="true">
+                            <div class="runway-track" aria-hidden="true">
                               <span style={{ width: `${Math.min(displayedUsage(entry().used), 100)}%` }} />
                             </div>
-                            <p class="ai-pulse-muted">
+                            <p class="runway-muted">
                               <Show when={entry().resetAt} fallback={ctx.t("noReset")}>
                                 {(resetAt) => (
                                   <>{ctx.t("resetsIn")} {duration(resetAt() - now())} ·{" "}
@@ -254,14 +254,14 @@ export default Plugin.define({
                               </Show>
                             </p>
                             <Show when={entry().staleAt}>
-                              {(seen) => <p class="ai-pulse-muted">{ctx.t("stale")}: {time().format(seen())}</p>}
+                              {(seen) => <p class="runway-muted">{ctx.t("stale")}: {time().format(seen())}</p>}
                             </Show>
                           </div>
                         )}
                       </Show>
                     )}
                   </For>
-                  <label class="ai-pulse-preference">
+                  <label class="runway-preference">
                     <input type="checkbox" checked={remaining()} onChange={(event) =>
                       ctx.stores.display.set({ remaining: event.currentTarget.checked })
                     } />
@@ -280,7 +280,7 @@ export default Plugin.define({
       at: "session.header",
       order: 9,
       render: (input) => {
-        const id = `pulso-ia-${createUniqueId()}`
+        const id = `runway-${createUniqueId()}`
         const view = createMemo(() => summary(input))
         const [open, setOpen] = createSignal(false)
         let popover!: HTMLDivElement
@@ -292,14 +292,14 @@ export default Plugin.define({
           <Show when={input.active}>
             <button
               type="button"
-              class="ai-pulse-trigger"
+              class="runway-trigger"
               popovertarget={id}
               aria-label={[ctx.t("title"), view().age, view().usageLabel, view().usageLabel && percentageLabel()].filter(Boolean).join(" · ")}
               aria-expanded={open()}
               aria-haspopup="dialog"
               data-tone={view().tone}
             >
-              <ctx.ui.Icon name={ctx.icons.pulse} size="small" />
+              <ctx.ui.Icon name={ctx.icons.gauge} size="small" />
               <Show when={!input.compact}>
                 <span>{[view().age, view().usageLabel].filter(Boolean).join(" · ")}</span>
               </Show>
@@ -308,7 +308,7 @@ export default Plugin.define({
               id={id}
               ref={popover}
               popover="auto"
-              class="ai-pulse-popover"
+              class="runway-popover"
               role="dialog"
               aria-label={ctx.t("title")}
               on:toggle={() => {
@@ -325,6 +325,6 @@ export default Plugin.define({
     })
   },
   icons: {
-    pulse: '<svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1.5 8h3l2-4.5 3 9 2-4.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    gauge: '<svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 11.5a6 6 0 0 1 12 0M8 11.5l2.8-3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   },
 })

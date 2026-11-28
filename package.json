@@ -1,6 +1,6 @@
 {
-  "name": "opencode-pulso",
-  "version": "1.0.1",
+  "name": "opencode-runway",
+  "version": "1.0.0",
   "description": "Session age and subscription quota (Claude, ChatGPT) for the model you are using, in OpenCode Desktop.",
   "keywords": [
     "opencode",
@@ -16,7 +16,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/IsaVonxz-type/opencode-pulso.git"
+    "url": "git+https://github.com/IsaVonxz-type/opencode-runway.git"
   },
   "type": "module",
   "exports": {

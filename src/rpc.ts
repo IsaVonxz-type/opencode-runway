@@ -1,7 +1,7 @@
 import { Rpc } from "@opencode/plugin/rpc"
 
 export const UsageRpc = Rpc.define({
-  id: "opencode-pulso",
+  id: "opencode-runway",
   methods: {
     snapshot: {
       input: { type: "object", additionalProperties: false },
