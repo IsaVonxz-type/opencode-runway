@@ -38,7 +38,6 @@ export default Plugin.define({
   i18n: {
     en: {
       title: "AI Pulse",
-      session: "Session age",
       resetsIn: "Resets in",
       noReset: "Reset time unavailable",
       claudeMissing: "Usage appears after the next reply from a Claude model.",
@@ -53,11 +52,9 @@ export default Plugin.define({
       remaining: "remaining",
       displayRemaining: "Show remaining",
       unsupported: "No subscription quota for this model.",
-      refresh: "Refresh",
     },
     es: {
       title: "Pulso IA",
-      session: "Desde que se creó la sesión",
       resetsIn: "Reinicio en",
       noReset: "Reinicio no disponible",
       claudeMissing: "La cuota aparece tras la próxima respuesta de un modelo de Claude.",
@@ -72,7 +69,6 @@ export default Plugin.define({
       remaining: "restante",
       displayRemaining: "Ver restante",
       unsupported: "Este modelo no tiene una cuota de suscripción disponible.",
-      refresh: "Actualizar",
     },
   },
   setup(ctx) {
@@ -80,7 +76,6 @@ export default Plugin.define({
     const [usage, setUsage] = createSignal<Usage>(empty)
     const [connections, setConnections] = createSignal({ anthropicOAuth: false, openaiOAuth: false })
     const [status, setStatus] = createSignal<"loading" | "ready" | "offline">("loading")
-    const [refreshing, setRefreshing] = createSignal(false)
     const time = createMemo(() => new Intl.DateTimeFormat(ctx.locale.locale(), { dateStyle: "medium", timeStyle: "short" }))
     const percent = createMemo(() => new Intl.NumberFormat(ctx.locale.locale(), { style: "percent", maximumFractionDigits: 1 }))
 
@@ -161,7 +156,6 @@ export default Plugin.define({
           return
         }
         pending = true
-        setRefreshing(true)
         try {
           const value = record(await client.rpc(UsageRpc).snapshot({}, {
             location: { directory },
@@ -177,7 +171,6 @@ export default Plugin.define({
           if (!signal.aborted) setStatus("offline")
         } finally {
           pending = false
-          if (!signal.aborted) setRefreshing(false)
           if (queued) {
             queued = false
             void update()
@@ -208,7 +201,6 @@ export default Plugin.define({
         clearInterval(timer)
         clearTimeout(eventTimer)
         refresh = () => {}
-        setRefreshing(false)
       })
     })
 
@@ -223,22 +215,6 @@ export default Plugin.define({
 
     const panel = (input: { session: MountedSession; screen: SessionScreen }, close: () => void) => (
       <div class="ai-pulse">
-        <header class="ai-pulse-header">
-          <div class="ai-pulse-line">
-            <h2>{ctx.t("title")}</h2>
-            <Show when={selectedSubscription(input)}>
-              <button type="button" disabled={refreshing()} onClick={() => refresh()}>{ctx.t("refresh")}</button>
-            </Show>
-          </div>
-          <Show when={elapsed(input.session)}>
-            {(age) => (
-              <p class="ai-pulse-session">
-                <span>{ctx.t("session")}</span>
-                <strong>{age()}</strong>
-              </p>
-            )}
-          </Show>
-        </header>
         <Show
           when={selectedSubscription(input)}
           keyed

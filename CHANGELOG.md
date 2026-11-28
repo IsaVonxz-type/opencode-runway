@@ -2,6 +2,12 @@
 
 Notable changes to `opencode-pulso` are recorded here.
 
+## [1.0.1] - 2026-11-28
+
+### Changed
+
+- The panel now shows only the quota. The title, the session age and the refresh button were removed; the session age stays in the header button, and the panel refreshes when it opens.
+
 ## [1.0.0] - 2026-11-27
 
 ### Added

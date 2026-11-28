@@ -10,7 +10,6 @@ The quota follows the model selected in the composer. With a ChatGPT model it sh
 - In the panel, the 5-hour and weekly windows with a bar, the time until each one resets, and the reset date.
 - A warning color from 80% used and a danger color from 95%.
 - A switch for showing percentage used or remaining. The choice is stored.
-- A refresh button that re-reads the latest readings. It does not contact any provider.
 
 ## Requirements
 

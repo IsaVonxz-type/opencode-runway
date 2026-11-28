@@ -54,15 +54,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ai-pulse h2,
 .ai-pulse h3,
 .ai-pulse p {
   margin: 0;
-}
-
-.ai-pulse h2 {
-  font-size: 1rem;
-  font-weight: 600;
 }
 
 .ai-pulse h3,
@@ -70,24 +64,12 @@
   font-weight: 600;
 }
 
-.ai-pulse .ai-pulse-session,
 .ai-pulse-line {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.ai-pulse .ai-pulse-session {
-  margin-top: 4px;
-  color: var(--text-weak, inherit);
-}
-
-.ai-pulse-provider {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
 }
 
 .ai-pulse button {
