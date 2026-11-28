@@ -2,6 +2,13 @@
 
 Notable changes to `opencode-runway` are recorded here.
 
+# [1.1.0](https://github.com/IsaVonxz-type/opencode-runway/compare/v1.0.1...v1.1.0) (2026-11-28)
+
+
+### Features
+
+* add pace marker, usage alerts and a settings page ([b1899b5](https://github.com/IsaVonxz-type/opencode-runway/commit/b1899b50ad09a050288fb6c6e6743d95fa35b579))
+
 ## [1.0.1] - 2026-11-28
 
 ### Fixed
