@@ -4,63 +4,50 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 permissions: {}
 
 jobs:
-  release-please:
+  release:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      issues: write
       pull-requests: write
-    outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
-    steps:
-      - id: release
-        uses: googleapis/release-please-action@v5
-        with:
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
-
-  publish-npm:
-    needs: release-please
-    if: ${{ needs.release-please.outputs.release_created == 'true' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
       id-token: write
+      packages: write
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
           registry-url: https://registry.npmjs.org
       - run: npm ci
-      - run: npm publish --access public
-
-  publish-github:
-    needs: release-please
-    if: ${{ needs.release-please.outputs.release_created == 'true' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-          registry-url: https://npm.pkg.github.com
-          scope: "@isavonxz-type"
-      - run: npm ci
-      - run: npm run build
-      - run: npm pkg set name=@isavonxz-type/opencode-runway publishConfig.registry=https://npm.pkg.github.com
-      - run: npm publish --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - name: Version, tag and release
+        run: npx --yes -p semantic-release@25 -p @semantic-release/changelog@7 -p @semantic-release/git@11 semantic-release
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - id: released
+        run: |
+          if git log -1 --pretty=%s | grep -q '^chore(release): '; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish to npm
+        if: steps.released.outputs.yes == 'true'
+        run: npm publish --access public
+      - name: Publish to GitHub Packages
+        if: steps.released.outputs.yes == 'true'
+        env:
+          GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          npm config set "//npm.pkg.github.com/:_authToken" "$GH_PACKAGES_TOKEN"
+          npm pkg set name=@isavonxz-type/opencode-runway publishConfig.registry=https://npm.pkg.github.com
+          npm publish --ignore-scripts --registry=https://npm.pkg.github.com
