@@ -1,6 +1,6 @@
 {
   "name": "opencode-runway",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Session age and subscription quota (Claude, ChatGPT) for the model you are using, in OpenCode Desktop.",
   "keywords": [
     "opencode",

@@ -2,6 +2,13 @@
 
 Notable changes to `opencode-runway` are recorded here.
 
+## [1.1.1](https://github.com/IsaVonxz-type/opencode-runway/compare/v1.1.0...v1.1.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* remove styles left over from the panel checkbox ([1596e8e](https://github.com/IsaVonxz-type/opencode-runway/commit/1596e8e69111aaf209b6b35302511b4bb53fa637))
+
 # [1.1.0](https://github.com/IsaVonxz-type/opencode-runway/compare/v1.0.1...v1.1.0) (2026-11-28)
 
 
