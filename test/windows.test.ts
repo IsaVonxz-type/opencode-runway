@@ -43,6 +43,19 @@ test("partial and out-of-order readings preserve independent window freshness", 
   })
 })
 
+test("readings survive being stored as JSON and read back after a restart", () => {
+  const reading = mergeSnapshots(null, {
+    observedAt: 1_800_000_000_000,
+    windows: [
+      { period: "5h", used: 44, resetAt: 1_800_010_000_000 },
+      { period: "7d", used: 67.5, resetAt: 1_800_500_000_000 },
+    ],
+  })
+  const restored = parseSnapshot(JSON.parse(JSON.stringify({ chatgpt: reading })).chatgpt)
+  assert.deepEqual(restored, reading)
+  assert.equal(parseSnapshot(JSON.parse(JSON.stringify({ chatgpt: null })).chatgpt), null)
+})
+
 test("quotas follow the selected model provider and exclude API-key connections", () => {
   assert.equal(subscriptionForModel("openai", true, true), "chatgpt")
   assert.equal(subscriptionForModel("claude-agent", false, true), "claude")

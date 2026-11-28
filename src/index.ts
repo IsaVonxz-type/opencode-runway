@@ -6,6 +6,7 @@ import {
   codexFrame,
   codexHeaders,
   mergeSnapshots,
+  parseSnapshot,
   record,
 } from "./windows.ts"
 import type { Provider, Snapshot, Window } from "./windows.ts"
@@ -15,6 +16,10 @@ const snapshots: Record<Provider, Snapshot | null> = { claude: null, chatgpt: nu
 export default Plugin.define({
   id: "opencode-runway",
   async setup(ctx) {
+    const stored = record(await ctx.storage.get("snapshots").catch(() => undefined))
+    snapshots.claude = mergeSnapshots(snapshots.claude, parseSnapshot(stored.claude))
+    snapshots.chatgpt = mergeSnapshots(snapshots.chatgpt, parseSnapshot(stored.chatgpt))
+
     const registration = await ctx.rpc.register(UsageRpc, {
       snapshot: async () => {
         const [anthropic, openai] = await Promise.all([
@@ -31,9 +36,19 @@ export default Plugin.define({
       },
     })
 
+    let saveTimer: ReturnType<typeof setTimeout> | undefined
+    const persist = () => {
+      if (saveTimer) return
+      saveTimer = setTimeout(() => {
+        saveTimer = undefined
+        void ctx.storage.set("snapshots", JSON.parse(JSON.stringify(snapshots))).catch(() => undefined)
+      }, 2000)
+    }
+
     const observe = (provider: Provider, windows: Window[], observedAt = Date.now()) => {
       if (!windows.length) return
       snapshots[provider] = mergeSnapshots(snapshots[provider], { observedAt, windows })
+      persist()
       void registration.events.emit("observed", {}).catch(() => undefined)
     }
 
@@ -85,6 +100,11 @@ export default Plugin.define({
     })().catch((error: unknown) => {
       if (!controller.signal.aborted) console.warn("opencode-runway: could not observe session events", error)
     })
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      if (!saveTimer) return
+      clearTimeout(saveTimer)
+      void ctx.storage.set("snapshots", JSON.parse(JSON.stringify(snapshots))).catch(() => undefined)
+    }
   },
 })

@@ -2,6 +2,12 @@
 
 Notable changes to `opencode-runway` are recorded here.
 
+## [1.0.1] - 2026-11-28
+
+### Fixed
+
+- The last quota reading is now saved and restored on startup. Before, ChatGPT showed "waiting for data" after every restart of OpenCode or of the plugin until the next reply.
+
 ## [1.0.0] - 2026-11-28
 
 First release under the name `opencode-runway`. The project was previously published as `opencode-pulso`, which is now deprecated.
