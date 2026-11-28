@@ -35,16 +35,24 @@ jobs:
         run: npx --yes -p semantic-release@25 -p @semantic-release/changelog@7 -p @semantic-release/git@11 semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - id: released
+      - id: pending
         run: |
-          if git log -1 --pretty=%s | grep -q '^chore(release): '; then
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          if ! npm view "$NAME@$VERSION" version > /dev/null 2>&1; then
             echo "yes=true" >> "$GITHUB_OUTPUT"
+            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           fi
       - name: Publish to npm
-        if: steps.released.outputs.yes == 'true'
+        if: steps.pending.outputs.yes == 'true'
         run: npm publish --access public
+      - name: Create GitHub release
+        if: steps.pending.outputs.yes == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release view "v${{ steps.pending.outputs.version }}" > /dev/null 2>&1 || gh release create "v${{ steps.pending.outputs.version }}" --generate-notes
       - name: Publish to GitHub Packages
-        if: steps.released.outputs.yes == 'true'
+        if: steps.pending.outputs.yes == 'true'
         env:
           GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
