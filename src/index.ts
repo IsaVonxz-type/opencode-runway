@@ -1,0 +1,90 @@
+import { Plugin } from "@opencode/plugin"
+import { UsageRpc } from "./rpc.ts"
+import {
+  claudeAgentRateLimit,
+  claudeHeaders,
+  codexFrame,
+  codexHeaders,
+  mergeSnapshots,
+  record,
+} from "./windows.ts"
+import type { Provider, Snapshot, Window } from "./windows.ts"
+
+const snapshots: Record<Provider, Snapshot | null> = { claude: null, chatgpt: null }
+
+export default Plugin.define({
+  id: "opencode-pulso",
+  async setup(ctx) {
+    const registration = await ctx.rpc.register(UsageRpc, {
+      snapshot: async () => {
+        const [anthropic, openai] = await Promise.all([
+          ctx.integration.connection.active("anthropic"),
+          ctx.integration.connection.active("openai"),
+        ])
+        if (!snapshots.claude) void backfillClaude()
+        return {
+          claude: snapshots.claude,
+          chatgpt: snapshots.chatgpt,
+          anthropicOAuth: anthropic?.type === "credential" && anthropic.method === "oauth",
+          openaiOAuth: openai?.type === "credential" && openai.method === "oauth",
+        }
+      },
+    })
+
+    const observe = (provider: Provider, windows: Window[], observedAt = Date.now()) => {
+      if (!windows.length) return
+      snapshots[provider] = mergeSnapshots(snapshots[provider], { observedAt, windows })
+      void registration.events.emit("observed", {}).catch(() => undefined)
+    }
+
+    let backfilledAt = 0
+    const backfillClaude = async () => {
+      if (Date.now() - backfilledAt < 10 * 60_000) return
+      backfilledAt = Date.now()
+      try {
+        const page = record(await ctx.session.list({ limit: 8 }))
+        const sessions = Array.isArray(page.data) ? page.data : []
+        for (const session of sessions) {
+          const id = record(session).id
+          if (typeof id !== "string") continue
+          const messages = await ctx.session.context({ sessionID: id })
+          for (const message of [...messages].reverse()) {
+            const item = record(message)
+            if (item.type !== "assistant") continue
+            const windows = claudeAgentRateLimit(item.native)
+            if (!windows.length) continue
+            const time = record(item.time)
+            observe("claude", windows, Number(time.completed ?? time.created) || Date.now())
+            return
+          }
+        }
+      } catch {}
+    }
+
+    await ctx.session.hook(
+      "http.response",
+      ({ response }) => observe("claude", claudeHeaders(response.headers)),
+      { providerID: "anthropic" },
+    )
+    await ctx.session.hook(
+      "http.response",
+      ({ response }) => observe("chatgpt", codexHeaders(response.headers)),
+      { providerID: "openai" },
+    )
+    await ctx.session.hook(
+      "experimental.ws.receive",
+      ({ frame }) => observe("chatgpt", codexFrame(frame)),
+      { providerID: "openai" },
+    )
+
+    const controller = new AbortController()
+    void (async () => {
+      for await (const event of ctx.event.subscribe({ types: ["session.step.ended"], signal: controller.signal })) {
+        observe("claude", claudeAgentRateLimit(event.data.native), event.created)
+      }
+    })().catch((error: unknown) => {
+      if (!controller.signal.aborted) console.warn("opencode-pulso: could not observe session events", error)
+    })
+    return () => controller.abort()
+  },
+})

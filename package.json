@@ -1,0 +1,55 @@
+{
+  "name": "opencode-pulso",
+  "version": "1.0.0",
+  "description": "Session age and subscription quota (Claude, ChatGPT) for the model you are using, in OpenCode Desktop.",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "desktop",
+    "usage",
+    "quota",
+    "rate-limit",
+    "claude",
+    "chatgpt",
+    "codex"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IsaVonxz-type/opencode-pulso.git"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./gui-experimental": "./dist/gui-experimental.cjs"
+  },
+  "files": [
+    "src/index.ts",
+    "src/rpc.ts",
+    "src/windows.ts",
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "vite build",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "solid-js": "^1.9.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0",
+    "vite-plugin-solid": "^2.11.0"
+  }
+}
