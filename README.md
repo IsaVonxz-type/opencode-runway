@@ -2,16 +2,16 @@
 
 `opencode-runway` adds a button to the session header of OpenCode Desktop. It shows how much of your subscription quota you have used for the model you are using.
 
-The quota follows the model selected in the composer. With a ChatGPT model it shows your ChatGPT plan, and with a Claude model it shows your Claude plan. For a model that does not run on a subscription (an API key, for example), the button shows only its icon and the panel says there is no quota to show.
+The quota follows the model selected in the composer. If no subscription is available, the panel explains why the quota is missing.
 
 ## What it shows
 
-- The weekly quota in the button, for example `GPT 30%`. When the last reading is older than 15 minutes the percentage is dimmed.
+- A progress ring for the weekly or 5-hour quota. Hover to see both readings. Readings older than 15 minutes are dimmed.
 - In the panel, the 5-hour and weekly windows with a bar, the time until each one resets, and the reset date.
-- A marker on each bar showing where you would be if you spent the window evenly.
-- A warning color from 80% used and a danger color from 95%.
-- Alerts when a window passes 80% or 95%, and when a window you had used up resets.
-- A Runway page in Settings with a switch for showing percentage used or remaining and another for the alerts. The choices are stored.
+- An estimate when current usage suggests the quota will run out before reset. Refresh reads the latest saved snapshot, so its timestamp can stay the same.
+- Configurable warnings (80% and 95% by default) and reset alerts.
+- Settings for the header, percentage used or remaining, and a comparison with the other connected provider.
+- Optional local history shows the last percentage used per day for each quota over seven days. These are snapshots, not daily totals. Accounts on the same provider share this history. Disabling history pauses recording and keeps existing readings.
 
 ## Requirements
 
@@ -68,7 +68,7 @@ npm test
 npm run build
 ```
 
-The server part (`src/index.ts`) listens to responses and exposes the readings over a typed RPC. The Desktop part (`src/gui.tsx`) renders the button and the panel and is built to `dist/gui-experimental.cjs` with the preset from `@opencode/plugin/gui/vite`.
+The server part (`src/index.ts`) listens to responses and exposes readings over a typed RPC. The Desktop part lives in `gui/`: OpenCode loads its `plugin.toml` manifest and CommonJS entry directly.
 
 To try a local checkout, add its absolute path to `plugins` in your global `opencode.json`. Keep the checkout outside `~/.config/opencode/plugins/`: OpenCode auto-discovers every folder there and loads only its server part, so the Desktop button would not appear.
 
