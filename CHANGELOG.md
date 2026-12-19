@@ -2,6 +2,13 @@
 
 Notable changes to `opencode-runway` are recorded here.
 
+# [1.3.0](https://github.com/IsaVonxz-type/opencode-runway/compare/v1.2.0...v1.3.0) (2026-12-19)
+
+
+### Features
+
+* migrate the desktop quota panel and add usage controls ([fed36c2](https://github.com/IsaVonxz-type/opencode-runway/commit/fed36c2562f0db719ce59179f3d7bf1c0151f617))
+
 # [1.2.0](https://github.com/IsaVonxz-type/opencode-runway/compare/v1.1.1...v1.2.0) (2026-11-28)
 
 
