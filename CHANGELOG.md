@@ -2,6 +2,13 @@
 
 Notable changes to `opencode-runway` are recorded here.
 
+## [1.3.1](https://github.com/IsaVonxz-type/opencode-runway/compare/v1.3.0...v1.3.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* wrap quota status messages in the panel ([0eec496](https://github.com/IsaVonxz-type/opencode-runway/commit/0eec4961ce869deb6d9f0161565e0b261afb3a3b))
+
 # [1.3.0](https://github.com/IsaVonxz-type/opencode-runway/compare/v1.2.0...v1.3.0) (2026-12-19)
 
 
