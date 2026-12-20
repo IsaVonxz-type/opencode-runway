@@ -298,6 +298,14 @@ module.exports = plugin.defineWindow((ctx) => {
     })
   }
 
+  function message(text, color = "text-weak") {
+    return ui.text(text, { w: "full", wrap: true, size: 13, lineHeight: 19, color })
+  }
+
+  function notice(view, text) {
+    return ui.col({ w: "full", gap: 12, align: "start" }, [message(text), refreshButton(view)])
+  }
+
   function dialogContent(view) {
     const selectedProvider = providerForModel()
     const created = Sessions.Routed()?.created
@@ -309,14 +317,13 @@ module.exports = plugin.defineWindow((ctx) => {
       if (!selectedProvider) {
         return ui.col({ w: "full" }, [
           header,
-          ui.text(t(status === "ready" ? "unsupported" : status), { pad: 16, size: 12, color: "text-weak" }),
-          refreshButton(view),
+          ui.col({ w: "full", pad: 16 }, [notice(view, t(status === "ready" ? "unsupported" : status))]),
         ])
       }
       const windows = providerUsage(selectedProvider)
       const children = []
       if (!windows.length) {
-        children.push(ui.text(missing(selectedProvider), { size: 12, color: "text-weak" }))
+        children.push(notice(view, missing(selectedProvider)))
       } else {
         for (const period of periods) {
           const entry = windows.find((item) => item.period === period)
@@ -326,7 +333,7 @@ module.exports = plugin.defineWindow((ctx) => {
       const other = selectedProvider === "claude" ? "chatgpt" : "claude"
       if (display.Get().compare && (other === "claude" ? connections.anthropicOAuth : connections.openaiOAuth)) {
         const lines = summary(other)
-        if (lines.length) children.push(ui.text(`${names[other]} · ${lines.join(" · ")}`, { size: 12 }))
+        if (lines.length) children.push(message(`${names[other]} · ${lines.join(" · ")}`, "text-base"))
       }
       if (windows.length) {
         const age = now - Math.max(...windows.map((entry) => entry.observedAt))
@@ -335,8 +342,6 @@ module.exports = plugin.defineWindow((ctx) => {
           ui.text(status === "offline" ? t("offline") : lastRead, { size: 12, color: "text-weak" }),
           refreshButton(view),
         ]))
-      } else {
-        children.push(refreshButton(view))
       }
       children.push(ui.row({ w: "full", justify: "between", align: "center", wrap: true, gap: 8 }, [
         ui.row({ align: "center", gap: 8 }, [
